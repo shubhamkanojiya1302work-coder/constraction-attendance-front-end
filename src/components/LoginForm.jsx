@@ -1,5 +1,5 @@
 import { useState } from "react";
-
+import { useLoginMutation } from "../hooks/useAuth.js";
 import {
   UserCog,
   Contact,
@@ -10,25 +10,28 @@ import {
 } from "lucide-react";
 
 function LoginForm() {
+  const loginMutation = useLoginMutation();
   // Store login form values
-  const [userName, setUserName] = useState("");
-  const [password, setPassword] = useState("");
+  const [phone, setphone] = useState("");
+  const [pin, setpin] = useState("");
 
   // Store checkbox value
   const [rememberMe, setRememberMe] = useState(false);
 
-  // Control password visibility
-  const [showPassword, setShowPassword] = useState(false);
+  // Control pin visibility
+  const [showpin, setShowpin] = useState(false);
 
   // Handle form submission
   function handleSubmit(event) {
     event.preventDefault();
-
-    console.log({
-      userName,
-      password,
-      rememberMe,
-    });
+    loginMutation.mutate(
+      { phone, pin },
+      {
+        onSuccess: (user) => {
+          console.log("logged in", user);
+        },
+      },
+    );
   }
 
   return (
@@ -59,17 +62,17 @@ function LoginForm() {
 
             <input
               type="text"
-              value={userName}
-              onChange={(event) => setUserName(event.target.value)}
-              placeholder="e.g. +1 (555) 019-2831 or worker@site.com"
-              autoComplete="username"
+              value={phone}
+              onChange={(event) => setphone(event.target.value)}
+              placeholder="10-digit phone number"
+              autoComplete="phone"
               required
               className="w-full h-11 border border-[#e5c4ac] rounded-md pl-10 pr-3 text-sm outline-none focus:border-[#965000] focus:ring-2 focus:ring-[#965000]/10"
             />
           </div>
         </div>
 
-        {/* Password */}
+        {/* pin */}
         <div>
           <label className="block text-xs font-medium text-slate-800 mb-2">
             PIN
@@ -82,10 +85,10 @@ function LoginForm() {
             />
 
             <input
-              type={showPassword ? "text" : "password"}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder="Enter your 4-digit PIN or password"
+              type={showpin ? "text" : "password"}
+              value={pin}
+              onChange={(event) => setpin(event.target.value)}
+              placeholder="Enter your 4-digit PIN or pin"
               autoComplete="current-password"
               required
               className="w-full h-11 border border-[#e5c4ac] rounded-md pl-10 pr-11 text-sm outline-none focus:border-[#965000] focus:ring-2 focus:ring-[#965000]/10"
@@ -93,11 +96,11 @@ function LoginForm() {
 
             <button
               type="button"
-              onClick={() => setShowPassword(!showPassword)}
+              onClick={() => setShowpin(!showpin)}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500"
-              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-label={showpin ? "Hide pin" : "Show pin"}
             >
-              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              {showpin ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
           </div>
         </div>
@@ -122,11 +125,24 @@ function LoginForm() {
           </button>
         </div>
 
-        {/* Sign in button */}
+        {loginMutation.isError && (
+          <p className="text-sm text-red-600">
+            {loginMutation.error.response?.data?.message ||
+              "Something went wrong"}
+          </p>
+        )}
+
+        {loginMutation.isSuccess && (
+          <p className="text-sm text-green-700">
+            Welcome, {loginMutation.data.name}!
+          </p>
+        )}
         <button
           type="submit"
+          disabled={loginMutation.isPending}
           className="w-full h-11 bg-[#965000] hover:bg-[#794000] text-white font-semibold text-sm rounded-md shadow-md flex items-center justify-center gap-2 transition-colors"
         >
+          {loginMutation.isPending ? "Signing in..." : "Sign In"}
           Sign In
           <ArrowRight size={17} />
         </button>
