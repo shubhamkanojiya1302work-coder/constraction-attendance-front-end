@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useLoginMutation } from "../hooks/useAuth.js";
+
 import {
   UserCog,
   Contact,
@@ -11,6 +13,7 @@ import {
 
 function LoginForm() {
   const loginMutation = useLoginMutation();
+  const queryClient = useQueryClient();
   // Store login form values
   const [phone, setphone] = useState("");
   const [pin, setpin] = useState("");
@@ -27,8 +30,8 @@ function LoginForm() {
     loginMutation.mutate(
       { phone, pin },
       {
-        onSuccess: (user) => {
-          console.log("logged in", user);
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: ["me"] });
         },
       },
     );
@@ -142,7 +145,6 @@ function LoginForm() {
           disabled={loginMutation.isPending}
           className="w-full h-11 bg-[#965000] hover:bg-[#794000] text-white font-semibold text-sm rounded-md shadow-md flex items-center justify-center gap-2 transition-colors"
         >
-          {loginMutation.isPending ? "Signing in..." : "Sign In"}
           Sign In
           <ArrowRight size={17} />
         </button>
