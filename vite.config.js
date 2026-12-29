@@ -3,13 +3,14 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 
-const PAGES_BASE = "/constraction-attendance-front-end/";
+// const PAGES_BASE = "/constraction-attendance-front-end/";
 
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
 
   return {
-    base: command === "build" ? PAGES_BASE : "/",
+    // base: command === "build" ? PAGES_BASE : "/",
+    base: "/",
 
     plugins: [
       tanstackRouter({
