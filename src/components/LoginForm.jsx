@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useLoginMutation } from "../hooks/useAuth.js";
+import { useLoginMutation, meQueryOptions } from "../hooks/useAuth.js";
+import { useNavigate } from "@tanstack/react-router";
 
 import {
   UserCog,
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 
 function LoginForm() {
+  const navigate = useNavigate();
   const loginMutation = useLoginMutation();
   const queryClient = useQueryClient();
   // Store login form values
@@ -30,8 +32,10 @@ function LoginForm() {
     loginMutation.mutate(
       { phone, pin },
       {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ["me"] });
+        onSuccess: async () => {
+          await queryClient.query(meQueryOptions);
+
+          navigate({ to: "/" });
         },
       },
     );
