@@ -1,5 +1,26 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { api } from "../api/axios";
+
+export const meQueryOptions = queryOptions({
+  queryKey: ["me"],
+  queryFn: async () => {
+    try {
+      const { data } = await api.get("/auth/me");
+      return data;
+    } catch (error) {
+      if (error.response?.status === 401) {
+        return null;
+      }
+      throw error;
+    }
+  },
+  retry: false,
+});
 
 export const useLoginMutation = () =>
   useMutation({
@@ -9,22 +30,7 @@ export const useLoginMutation = () =>
     },
   });
 
-export const useMeQuery = () =>
-  useQuery({
-    queryKey: ["me"],
-    queryFn: async () => {
-      try {
-        const { data } = await api.get("/auth/me");
-        return data;
-      } catch (error) {
-        if (error.response?.status === 401) {
-          return null;
-        }
-        throw error;
-      }
-    },
-    retry: false,
-  });
+export const useMeQuery = () => useQuery(meQueryOptions);
 
 export const useLogoutMutation = () => {
   const queryClient = useQueryClient();
