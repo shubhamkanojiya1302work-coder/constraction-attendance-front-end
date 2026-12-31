@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useMeQuery } from "../hooks/useAuth";
 import {
   Camera,
   ClipboardCheck,
@@ -8,7 +9,6 @@ import {
   Pointer,
 } from "lucide-react";
 import {
-  worker,
   checkIn,
   mobileDays,
   shiftSchedule,
@@ -47,6 +47,14 @@ const formatTime = (date) =>
   date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
 export default function FieldSite() {
+  const meQuery = useMeQuery();
+  const me = meQuery.data;
+  const currentWorker = {
+    name: me?.name ?? "",
+    trade: me?.trade ?? me?.role,
+    badgeId: `Id ${me?.id}`,
+  };
+
   const [tab, setTab] = useState("checkin");
   const [checkedInAt, setCheckedInAt] = useState(null);
   // Site Check-In modal: open flag, the selfie taken inside it, and the
@@ -78,10 +86,14 @@ export default function FieldSite() {
 
       <main className="mx-auto max-w-md px-4 pb-32 pt-3 sm:max-w-xl lg:max-w-6xl lg:px-8 lg:pb-10 lg:pt-6">
         {tab === "checkin" ? (
-          <CheckInTab checkedInAt={checkedInAt} onStart={startCheckIn} />
+          <CheckInTab
+            worker={currentWorker}
+            checkedInAt={checkedInAt}
+            onStart={startCheckIn}
+          />
         ) : (
           // "My Log" has no screen of its own yet, so it shows the attendance view.
-          <AttendanceTab />
+          <AttendanceTab worker={currentWorker} />
         )}
       </main>
 
@@ -90,7 +102,7 @@ export default function FieldSite() {
       {checkInOpen && (
         <CheckInModal
           open
-          worker={worker}
+          worker={currentWorker}
           site={checkIn}
           photo={selfie}
           time={pendingTime}
@@ -104,7 +116,7 @@ export default function FieldSite() {
   );
 }
 
-function CheckInTab({ checkedInAt, onStart }) {
+function CheckInTab({ worker, checkedInAt, onStart }) {
   const firstName = worker.name.split(" ")[0];
 
   return (
@@ -148,7 +160,7 @@ function CheckInTab({ checkedInAt, onStart }) {
   );
 }
 
-function AttendanceTab() {
+function AttendanceTab({ worker }) {
   const [dayIndex, setDayIndex] = useState(mobileDays.length - 1);
   const day = mobileDays[dayIndex];
 
