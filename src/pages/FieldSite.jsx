@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { useMeQuery } from "../hooks/useAuth";
-import { useCheckInMutation } from "../hooks/usePunches";
+import {
+  useCheckInMutation,
+  useCheckOutMutation,
+  useMyLogQuery,
+} from "../hooks/usePunches";
+
 import {
   Camera,
   ClipboardCheck,
@@ -51,6 +56,25 @@ export default function FieldSite() {
   const meQuery = useMeQuery();
   const me = meQuery.data;
   const checkInMutation = useCheckInMutation();
+  const checkOutMutation = useCheckOutMutation();
+  // MY-LOG: today's check-in / check-out come from the backend punches
+  // (refetched after each mutation), not from local state.
+  const myLogQuery = useMyLogQuery();
+  const punches = myLogQuery.data ?? [];
+  // today's date as "2027-01-01" in the phone's own timezone
+  const today = new Date().toLocaleDateString("en-CA");
+  // my-log is newest first, so the first of today's punches is the latest one
+  const latestPunch = punches.find((p) => p.work_date === today);
+  const latestTime = latestPunch
+    ? formatTime(new Date(latestPunch.punched_at))
+    : null;
+
+  // on site = the latest punch is a check-in
+  const checkedInAt =
+    latestPunch?.punch_type === "check_in" ? latestTime : null;
+  const checkedOutAt =
+    latestPunch?.punch_type === "check_out" ? latestTime : null;
+
   const currentWorker = {
     name: me?.name ?? "",
     trade: me?.trade ?? me?.role,
@@ -58,7 +82,9 @@ export default function FieldSite() {
   };
 
   const [tab, setTab] = useState("checkin");
-  const [checkedInAt, setCheckedInAt] = useState(null);
+  // CHECK-OUT: which mode the shared modal is in ("in" or "out").
+  // (checkedInAt / checkedOutAt are now derived from my-log above.)
+  const [modalMode, setModalMode] = useState("in");
   // Site Check-In modal: open flag, the selfie taken inside it, and the
   // time shown while it's open.
   const [checkInOpen, setCheckInOpen] = useState(false);
@@ -67,29 +93,53 @@ export default function FieldSite() {
 
   const startCheckIn = () => {
     checkInMutation.reset();
+    setModalMode("in"); // CHECK-OUT: modal opens in check-in mode
     setSelfie(null);
     setPendingTime(formatTime(new Date()));
     setCheckInOpen(true);
   };
-
+  // CHECK-OUT: open the same modal in "out" mode.
+  const startCheckOut = () => {
+    checkOutMutation.reset();
+    setSelfie(null);
+    setPendingTime(formatTime(new Date()));
+    setModalMode("out");
+    setCheckInOpen(true);
+  };
   const cancelCheckIn = () => {
     checkInMutation.reset();
+    checkOutMutation.reset(); // CHECK-OUT: clear its error too
     setCheckInOpen(false);
     setSelfie(null);
   };
 
-  // TODO: send the selfie, code and time to the backend.
+  // TODO: send the selfie and time to the backend.
+  // CHECK-OUT: one confirm handler for both modes.
   const confirmCheckIn = (code) => {
-    checkInMutation.mutate(
-      { accessCode: code },
-      {
-        onSuccess: (punch) => {
-          setCheckedInAt(pendingTime);
-          setCheckInOpen(false);
+    if (modalMode === "in") {
+      checkInMutation.mutate(
+        { accessCode: code },
+        {
+          onSuccess: () => {
+            setCheckInOpen(false);
+          },
         },
-      },
-    );
+      );
+    } else {
+      checkOutMutation.mutate(
+        { accessCode: code },
+        {
+          onSuccess: () => {
+            setCheckInOpen(false);
+          },
+        },
+      );
+    }
   };
+
+  // CHECK-OUT: the mutation that matches the modal's current mode.
+  const activeMutation =
+    modalMode === "in" ? checkInMutation : checkOutMutation;
 
   return (
     <div className="min-h-screen bg-[#f5f6fd] font-sans text-slate-900">
@@ -101,6 +151,8 @@ export default function FieldSite() {
             worker={currentWorker}
             checkedInAt={checkedInAt}
             onStart={startCheckIn}
+            checkedOutAt={checkedOutAt} // CHECK-OUT
+            onCheckOut={startCheckOut} // CHECK-OUT
           />
         ) : (
           // "My Log" has no screen of its own yet, so it shows the attendance view.
@@ -121,15 +173,23 @@ export default function FieldSite() {
           onScanQr={() => {}}
           onCancel={cancelCheckIn}
           onConfirm={confirmCheckIn}
-          error={checkInMutation.error?.response?.data?.message}
-          isPending={checkInMutation.isPending}
+          mode={modalMode} // CHECK-OUT
+          error={activeMutation.error?.response?.data?.message}
+          isPending={activeMutation.isPending}
         />
       )}
     </div>
   );
 }
 
-function CheckInTab({ worker, checkedInAt, onStart }) {
+// CHECK-OUT: checkedOutAt and onCheckOut are passed through to CheckInCard.
+function CheckInTab({
+  worker,
+  checkedInAt,
+  onStart,
+  checkedOutAt,
+  onCheckOut,
+}) {
   const firstName = worker.name.split(" ")[0];
 
   return (
@@ -143,7 +203,12 @@ function CheckInTab({ worker, checkedInAt, onStart }) {
           siteIcon={MapPin}
         />
         <GeofenceBanner message={checkIn.geofenceMessage} />
-        <CheckInCard checkedInAt={checkedInAt} onStart={onStart} />
+        <CheckInCard
+          checkedInAt={checkedInAt}
+          onStart={onStart}
+          checkedOutAt={checkedOutAt} // CHECK-OUT
+          onCheckOut={onCheckOut} // CHECK-OUT
+        />
       </div>
 
       <div className="space-y-4 lg:space-y-6">

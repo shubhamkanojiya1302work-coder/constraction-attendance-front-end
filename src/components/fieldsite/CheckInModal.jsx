@@ -38,6 +38,7 @@ export default function CheckInModal({
   onConfirm,
   error,
   isPending,
+  mode = "in",
 }) {
   // Mount this only while it's open (`{open && <CheckInModal open … />}`),
   // so the code boxes start empty each time.
@@ -64,7 +65,7 @@ export default function CheckInModal({
       open={open}
       onClose={onCancel}
       icon={ShieldCheck}
-      title="Site Check-In"
+      title={mode === "in" ? "Site Check-In" : "Site Check-Out"}
       description="Verify your site access code to confirm attendance"
     >
       <div className="space-y-4">
@@ -199,7 +200,13 @@ export default function CheckInModal({
           className="flex w-full items-center justify-center gap-3 rounded-xl bg-[#965000] py-4 text-lg font-medium text-white hover:bg-[#794000] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <UserCheck className="h-5 w-5" />{" "}
-          {isPending ? "Checking in..." : "Confirm & Complete Check-In"}
+          {isPending
+            ? mode === "in"
+              ? "Checking in..."
+              : "Checking out..."
+            : mode === "in"
+              ? "Confirm & Complete Check-In"
+              : "Confirm Check-Out"}
         </button>
         <button
           onClick={onCancel}
