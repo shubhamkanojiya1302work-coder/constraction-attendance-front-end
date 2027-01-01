@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMeQuery } from "../hooks/useAuth";
+import { useCheckInMutation } from "../hooks/usePunches";
 import {
   Camera,
   ClipboardCheck,
@@ -49,6 +50,7 @@ const formatTime = (date) =>
 export default function FieldSite() {
   const meQuery = useMeQuery();
   const me = meQuery.data;
+  const checkInMutation = useCheckInMutation();
   const currentWorker = {
     name: me?.name ?? "",
     trade: me?.trade ?? me?.role,
@@ -64,20 +66,29 @@ export default function FieldSite() {
   const [pendingTime, setPendingTime] = useState(null);
 
   const startCheckIn = () => {
+    checkInMutation.reset();
     setSelfie(null);
     setPendingTime(formatTime(new Date()));
     setCheckInOpen(true);
   };
 
   const cancelCheckIn = () => {
+    checkInMutation.reset();
     setCheckInOpen(false);
     setSelfie(null);
   };
 
   // TODO: send the selfie, code and time to the backend.
-  const confirmCheckIn = () => {
-    setCheckedInAt(pendingTime);
-    setCheckInOpen(false);
+  const confirmCheckIn = (code) => {
+    checkInMutation.mutate(
+      { accessCode: code },
+      {
+        onSuccess: (punch) => {
+          setCheckedInAt(pendingTime);
+          setCheckInOpen(false);
+        },
+      },
+    );
   };
 
   return (
@@ -110,6 +121,8 @@ export default function FieldSite() {
           onScanQr={() => {}}
           onCancel={cancelCheckIn}
           onConfirm={confirmCheckIn}
+          error={checkInMutation.error?.response?.data?.message}
+          isPending={checkInMutation.isPending}
         />
       )}
     </div>

@@ -23,7 +23,9 @@ import AccessCodeInput from "./AccessCodeInput";
 //   worker, site ({ accessCode, siteFullName, gpsZone, faceMatch })
 //   photo     File from the camera, or null before the selfie is taken
 //   time      check-in time shown in the "Shift Time" tile
-//   onPhoto(file), onScanQr(), onCancel(), onConfirm()
+//   onPhoto(file), onScanQr(), onCancel(), onConfirm(code)
+//   error     message shown under the code boxes (string or null)
+//   isPending true while the check-in request is in flight
 export default function CheckInModal({
   open,
   worker,
@@ -34,6 +36,8 @@ export default function CheckInModal({
   onScanQr,
   onCancel,
   onConfirm,
+  error,
+  isPending,
 }) {
   // Mount this only while it's open (`{open && <CheckInModal open … />}`),
   // so the code boxes start empty each time.
@@ -46,10 +50,8 @@ export default function CheckInModal({
   );
   useEffect(() => () => photoUrl && URL.revokeObjectURL(photoUrl), [photoUrl]);
 
-  const complete = code.length === site.accessCode.length;
-  // TODO: verify the code with the backend instead of comparing locally.
-  const verified = complete && code === site.accessCode;
-  const canConfirm = verified && photo;
+  const complete = code.length === 4;
+  const canConfirm = complete && !isPending;
 
   const handlePhoto = (event) => {
     const file = event.target.files?.[0];
@@ -89,45 +91,24 @@ export default function CheckInModal({
             </span>
           </div>
           <p className="mb-4 mt-1 text-slate-600">
-            Ask your gate supervisor or read the {site.accessCode.length}-digit
-            code on the site gate board.
+            Ask your gate supervisor or read the 4-digit
           </p>
 
           <AccessCodeInput
-            length={site.accessCode.length}
+            length={4}
             value={code}
             onChange={setCode}
-            invalid={complete && !verified}
+            invalid={Boolean(error)}
             autoFocus
           />
-
-          {complete && (
-            <div
-              role="status"
-              className={`mt-4 flex items-center gap-3 rounded-xl px-4 py-3 ${
-                verified
-                  ? "bg-emerald-300 text-emerald-950"
-                  : "bg-red-50 text-red-800"
-              }`}
+          {error && (
+            <p
+              role="alert"
+              className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800"
             >
-              {verified ? (
-                <CircleCheck className="h-5 w-5 shrink-0" />
-              ) : (
-                <CircleAlert className="h-5 w-5 shrink-0" />
-              )}
-              <div className="min-w-0">
-                <p className="font-medium">
-                  {verified ? "Code Verified" : "Code doesn't match"}
-                </p>
-                <p className="truncate text-sm">
-                  {verified
-                    ? site.siteFullName
-                    : "Check the code on the gate board and try again."}
-                </p>
-              </div>
-            </div>
+              {error}
+            </p>
           )}
-
           <button
             onClick={onScanQr}
             className="mx-auto mt-4 flex items-center gap-2 text-sm font-medium text-[#965000] underline underline-offset-2"
@@ -141,8 +122,8 @@ export default function CheckInModal({
           <StatusTile
             icon={Navigation}
             iconClass="bg-emerald-300 text-emerald-900"
-            title="GPS Confirmed"
-            text={site.gpsZone}
+            title="GPS "
+            text="Comming soon"
           />
           <StatusTile
             icon={Clock}
@@ -213,11 +194,12 @@ export default function CheckInModal({
 
         {/* Actions */}
         <button
-          onClick={onConfirm}
+          onClick={() => onConfirm(code)}
           disabled={!canConfirm}
           className="flex w-full items-center justify-center gap-3 rounded-xl bg-[#965000] py-4 text-lg font-medium text-white hover:bg-[#794000] disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <UserCheck className="h-5 w-5" /> Confirm &amp; Complete Check-In
+          <UserCheck className="h-5 w-5" />{" "}
+          {isPending ? "Checking in..." : "Confirm & Complete Check-In"}
         </button>
         <button
           onClick={onCancel}
